@@ -133,3 +133,12 @@ Pembaruan yang harus dilakukan:
 - Setiap kelompok menampilkan skor terbaik untuk nomor pertandingan itu.
 - Statistik dashboard menampilkan **Prestasi tertinggi** berdasarkan peringkat terbaik yang tercatat (peringkat terkecil). Label ditampilkan sebagai Juara 1/2/3 atau Peringkat N.
 - Statistik **Skor tertinggi** tetap menampilkan skor angka tertinggi dari seluruh catatan.
+
+
+## Profil atlet dapat diisi saat daftar dan diedit
+
+- Form pendaftaran kini menyediakan kolom sasana, kontingen, sekolah, dan nomor pertandingan selain nama dan tanggal lahir.
+- Dashboard Profil Atlet memiliki tombol **Edit profil** untuk memperbarui nama, tanggal lahir, sasana, kontingen, sekolah, dan nomor pertandingan.
+- Perubahan profil disimpan ke baris `athlete_id` milik sesi login, bukan ke profil atlet lain.
+- Backend menambahkan aksi `updateProfile`; setelah memperbarui, data dashboard dimuat ulang.
+- Grafik menandai skor tertinggi pada setiap kelompok nomor pertandingan dengan warna emas. Arahkan kursor ke batang untuk melihat tooltip bawaan browser berisi nama kejuaraan, nomor, skor, dan peringkat secara utuh.

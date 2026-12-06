@@ -37,3 +37,14 @@
 .profile-panel dd{white-space:normal;line-height:1.5}
 .chart-group{flex:0 0 145px;min-width:145px}
 @media(min-width:801px) and (max-width:1050px){.content-grid{grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr)}}
+
+/* Profil atlet: pendaftaran dan pengeditan */
+#registerForm label{margin:10px 0}
+#profileDialog{max-height:90vh;overflow-y:auto}
+#profileForm label{margin:10px 0}
+#editProfileBtn{white-space:nowrap;flex:0 0 auto}
+.bar.bar-best{background:linear-gradient(180deg,#f3ca68,#c58a20);box-shadow:0 2px 9px rgba(197,138,32,.22)}
+/* Gunakan tooltip bawaan browser agar teks kejuaraan tidak terpotong oleh area grafik yang scrollable */
+.chart .bar:hover:after{content:none!important;display:none!important}
+.chart-mini-wrap{cursor:help}
+@media(max-width:800px){.profile-panel .panel-head{flex-wrap:wrap}.profile-panel .panel-head>button{margin-left:auto}}

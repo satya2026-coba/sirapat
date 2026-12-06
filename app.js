@@ -35,7 +35,7 @@ document.querySelectorAll('.tabs .tab[data-tab]').forEach(button=>{
  });
 });
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);showMessage($('#authMsg'),'Memeriksa akun…');try{const d=await api('login',{username:f.get('username'),password:f.get('password')});saveSession(d);await loadDashboard()}catch(err){showMessage($('#authMsg'),err.message)}});
-$('#registerForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const submit=e.target.querySelector('button[type=submit],button:not([type])');if(submit)submit.disabled=true;showMessage($('#authMsg'),'Membuat akun dan profil atlet…');try{const d=await api('register',{nama:f.get('nama'),tanggalLahir:f.get('tanggalLahir'),username:f.get('username'),password:f.get('password')});saveSession(d);e.target.reset();await loadDashboard()}catch(err){showMessage($('#authMsg'),err.message)}finally{if(submit)submit.disabled=false}});
+$('#registerForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const submit=e.target.querySelector('button[type=submit],button:not([type])');if(submit)submit.disabled=true;showMessage($('#authMsg'),'Membuat akun dan profil atlet…');try{const d=await api('register',{nama:f.get('nama'),tanggalLahir:f.get('tanggalLahir'),sasana:f.get('sasana'),kontingen:f.get('kontingen'),sekolah:f.get('sekolah'),nomorPertandingan:f.get('nomorPertandingan'),username:f.get('username'),password:f.get('password')});saveSession(d);e.target.reset();await loadDashboard()}catch(err){showMessage($('#authMsg'),err.message)}finally{if(submit)submit.disabled=false}});
 function saveSession(d){token=d.token;sessionStorage.setItem('sirapat_token',token)}
 async function loadDashboard(){try{const d=await api('me');current=d;render(d);authView.classList.add('hidden');appView.classList.remove('hidden');$('#topUser').textContent='Akun: '+d.username;}catch(e){token='';sessionStorage.removeItem('sirapat_token');appView.classList.add('hidden');authView.classList.remove('hidden');showMessage($('#authMsg'),e.message)}}
 function render(d){const a=d.athlete,rs=d.results||[];$('#athleteName').textContent=a.nama;
@@ -61,15 +61,39 @@ function renderChart(rows){
  numeric.forEach(r=>{const key=String(r.nomorPertandingan||'Nomor tidak diisi');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)});
  const max=10;
  el.innerHTML=Array.from(groups.entries()).map(([nomor,items])=>{
-   const bars=items.map(r=>`<div class="chart-mini-wrap" title="${esc(r.kejuaraan)} • Skor ${Number(r.skor).toFixed(3)}"><span class="chart-score">${Number(r.skor).toFixed(3)}</span><div class="bar" style="height:${Math.max(3,Number(r.skor)/max*100)}%" data-label="${esc(r.kejuaraan)}: ${Number(r.skor).toFixed(3)}"></div></div>`).join('');
-   const best=Math.max(...items.map(r=>Number(r.skor))).toFixed(3);
-   return `<div class="chart-group"><div class="chart-group-best">Terbaik ${best}</div><div class="chart-group-bars">${bars}</div><div class="chart-group-label" title="${esc(nomor)}">${esc(nomor)}</div></div>`;
+   const groupBest=Math.max(...items.map(r=>Number(r.skor)));
+   const bars=items.map(r=>{
+     const score=Number(r.skor),isBest=score===groupBest;
+     const detail=`${r.kejuaraan} | ${nomor} | Skor ${score.toFixed(3)}${r.peringkat&&r.peringkat!=='-'?' | Peringkat '+r.peringkat:''}`;
+     return `<div class="chart-mini-wrap" title="${esc(detail)}"><span class="chart-score">${score.toFixed(3)}</span><div class="bar ${isBest?'bar-best':''}" style="height:${Math.max(3,score/max*100)}%" title="${esc(detail)}"></div></div>`;
+   }).join('');
+   return `<div class="chart-group"><div class="chart-group-best">Terbaik ${groupBest.toFixed(3)}</div><div class="chart-group-bars">${bars}</div><div class="chart-group-label" title="${esc(nomor)}">${esc(nomor)}</div></div>`;
  }).join('');
 }
 function renderRows(rs){$('#resultsBody').innerHTML=rs.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.kejuaraan)}</b></td><td>${esc(r.nomorPertandingan)}</td><td>${esc(r.namaJurus)}</td><td>${esc(r.skor)}</td><td>${r.peringkat==='-'?'-':`<span class="rank">${esc(r.peringkat)}</span>`}</td><td>${esc(r.keterangan||'—')}</td><td><button class="delete" data-id="${esc(r.id)}" title="Hapus data ini">Hapus</button></td></tr>`).join('');$('#emptyResults').classList.toggle('hidden',rs.length>0);document.querySelectorAll('.delete').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Hapus catatan nilai ini?'))return;try{await api('deleteResult',{resultId:b.dataset.id});toast('Data dihapus.');await loadDashboard()}catch(e){toast(e.message)}}))}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('#addBtn').addEventListener('click',()=>{showMessage($('#formMsg'),'');$('#resultForm').reset();dialog.showModal()});$('#closeDialog').addEventListener('click',()=>dialog.close());
 $('#resultForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('saveResult',{result:{kejuaraan:f.get('kejuaraan'),nomorPertandingan:f.get('nomorPertandingan'),namaJurus:f.get('namaJurus'),skor:f.get('skor'),peringkat:f.get('peringkat'),keterangan:f.get('keterangan')}});dialog.close();toast('Nilai berhasil disimpan.');await loadDashboard()}catch(err){showMessage($('#formMsg'),err.message)}});
+const profileDialog=$('#profileDialog');
+$('#editProfileBtn').addEventListener('click',()=>{
+ const a=current&&current.athlete;if(!a)return;
+ const f=$('#profileForm');
+ ['nama','tanggalLahir','sasana','kontingen','sekolah','nomorPertandingan'].forEach(k=>f.elements[k].value=a[k]||'');
+ const birth=String(a.tanggalLahir||'');
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(birth)){
+  const m=birth.match(/^(\\d{1,2})\\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\s+(\\d{4})/i);
+  if(m){const months={januari:'01',februari:'02',maret:'03',april:'04',mei:'05',juni:'06',juli:'07',agustus:'08',september:'09',oktober:'10',november:'11',desember:'12'};f.elements.tanggalLahir.value=`${m[3]}-${months[m[2].toLowerCase()]}-${String(m[1]).padStart(2,'0')}`;}
+ }
+ showMessage($('#profileMsg'),'');profileDialog.showModal();
+});
+$('#closeProfileDialog').addEventListener('click',()=>profileDialog.close());
+$('#profileForm').addEventListener('submit',async e=>{
+ e.preventDefault();const f=new FormData(e.target);
+ try{
+  await api('updateProfile',{profile:{nama:f.get('nama'),tanggalLahir:f.get('tanggalLahir'),sasana:f.get('sasana'),kontingen:f.get('kontingen'),sekolah:f.get('sekolah'),nomorPertandingan:f.get('nomorPertandingan')}});
+  profileDialog.close();toast('Profil atlet berhasil diperbarui.');await loadDashboard();
+ }catch(err){showMessage($('#profileMsg'),err.message)}
+});
 $('#photoInput').addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Pilih foto JPG, PNG, atau WEBP.');e.target.value='';return}
