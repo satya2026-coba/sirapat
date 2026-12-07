@@ -6,6 +6,25 @@ let current = null;
 const authView=$('#authView'),appView=$('#appView'),dialog=$('#resultDialog');
 const yearEl=$('#year');if(yearEl)yearEl.textContent=new Date().getFullYear();
 function showMessage(el,msg,ok=false){el.textContent=msg||'';el.classList.toggle('success',!!ok)}
+function datePartsInBali(value){
+ const raw=String(value??'').trim();
+ if(!raw)return null;
+ const plain=raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+ if(plain)return {year:plain[1],month:plain[2],day:plain[3]};
+ const date=new Date(raw);
+ if(Number.isNaN(date.getTime()))return null;
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const get=t=>parts.find(p=>p.type===t)?.value;
+ return {year:get('year'),month:get('month'),day:get('day')};
+}
+function formatBirthDate(value){
+ const p=datePartsInBali(value);if(!p)return String(value??'—')||'—';
+ const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+ return `${Number(p.day)} ${months[Number(p.month)-1]} ${p.year}`;
+}
+function birthDateForInput(value){
+ const p=datePartsInBali(value);return p?`${p.year}-${p.month}-${p.day}`:'';
+}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 async function api(action,payload={}){
  if(API_URL.startsWith('TEMPEL_'))throw new Error('URL Apps Script belum dipasang pada app.js.');
@@ -51,7 +70,7 @@ function render(d){const a=d.athlete,rs=d.results||[];$('#athleteName').textCont
  const bestRow=bestRank===null?null:ranked.find(x=>Number(x.peringkat)===bestRank);
  $('#statAchievement').textContent=bestRank===null?'—':(bestRank===1?'Juara 1':bestRank===2?'Juara 2':bestRank===3?'Juara 3':'Peringkat '+bestRank);
  $('#statAchievement').title=bestRow?`${bestRow.kejuaraan} • ${bestRow.nomorPertandingan}`:'Belum ada data peringkat';
- $('#profileDetails').innerHTML=[['Tanggal lahir',a.tanggalLahir],['Sasana',a.sasana],['Kontingen',a.kontingen],['Sekolah',a.sekolah],['Nomor',a.nomorPertandingan]].map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'—')}</dd>`).join('');
+ $('#profileDetails').innerHTML=[['Tanggal lahir',formatBirthDate(a.tanggalLahir)],['Sasana',a.sasana],['Kontingen',a.kontingen],['Sekolah',a.sekolah],['Nomor',a.nomorPertandingan]].map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'—')}</dd>`).join('');
  renderChart(rs);renderRows(rs)}
 function renderChart(rows){
  const el=$('#chart');
@@ -78,12 +97,8 @@ const profileDialog=$('#profileDialog');
 $('#editProfileBtn').addEventListener('click',()=>{
  const a=current&&current.athlete;if(!a)return;
  const f=$('#profileForm');
- ['nama','tanggalLahir','sasana','kontingen','sekolah','nomorPertandingan'].forEach(k=>f.elements[k].value=a[k]||'');
- const birth=String(a.tanggalLahir||'');
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(birth)){
-  const m=birth.match(/^(\\d{1,2})\\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\s+(\\d{4})/i);
-  if(m){const months={januari:'01',februari:'02',maret:'03',april:'04',mei:'05',juni:'06',juli:'07',agustus:'08',september:'09',oktober:'10',november:'11',desember:'12'};f.elements.tanggalLahir.value=`${m[3]}-${months[m[2].toLowerCase()]}-${String(m[1]).padStart(2,'0')}`;}
- }
+ ['nama','sasana','kontingen','sekolah','nomorPertandingan'].forEach(k=>f.elements[k].value=a[k]||'');
+ f.elements.tanggalLahir.value=birthDateForInput(a.tanggalLahir);
  showMessage($('#profileMsg'),'');profileDialog.showModal();
 });
 $('#closeProfileDialog').addEventListener('click',()=>profileDialog.close());
