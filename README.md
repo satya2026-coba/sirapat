@@ -142,3 +142,8 @@ Pembaruan yang harus dilakukan:
 - Perubahan profil disimpan ke baris `athlete_id` milik sesi login, bukan ke profil atlet lain.
 - Backend menambahkan aksi `updateProfile`; setelah memperbarui, data dashboard dimuat ulang.
 - Grafik menandai skor tertinggi pada setiap kelompok nomor pertandingan dengan warna emas. Arahkan kursor ke batang untuk melihat tooltip bawaan browser berisi nama kejuaraan, nomor, skor, dan peringkat secara utuh.
+
+
+## Perbaikan validasi tanggal lahir pada pendaftaran
+
+Validasi tanggal lahir di `Code.gs` sebelumnya memiliki escape karakter yang berlebih pada pola regex sehingga tanggal format standar HTML date (`YYYY-MM-DD`) ditolak. Pola validasi telah diperbaiki dan pemeriksaan sintaks `Code.gs` serta `app.js` berhasil.
